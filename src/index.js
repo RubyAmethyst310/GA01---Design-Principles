@@ -10,6 +10,7 @@ import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs';
 import passport from './utils/passport.js';
+import { ROLES } from './constants/roles.js';
 
 // Import Scheduled Jobs
 import { startAuctionEndNotifier } from './scripts/auctionEndNotifier.js';
@@ -124,8 +125,8 @@ app.use(async function (req, res, next) {
   
   res.locals.isAuthenticated = req.session.isAuthenticated;
   res.locals.authUser = req.session.authUser;
-  res.locals.isAdmin = req.session.authUser?.role === 'admin';
-  res.locals.isSeller = req.session.authUser?.role === 'seller';
+  res.locals.isAdmin = req.session.authUser?.role === ROLES.ADMIN;
+  res.locals.isSeller = req.session.authUser?.role === ROLES.SELLER;
   next();
 });
 

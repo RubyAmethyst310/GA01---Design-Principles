@@ -1,3 +1,5 @@
+import { ROLES } from '../constants/roles.js';
+
 export function isAuthenticated(req, res, next) {
     if (req.session.isAuthenticated) {
         next();
@@ -7,17 +9,10 @@ export function isAuthenticated(req, res, next) {
     }
 }
 export function isSeller(req, res, next) {
-    if (req.session.authUser.role === "seller") {
-        next();
-    } else {
-        res.render('403');
-
-    }
+    if (req.session.authUser?.role === ROLES.SELLER) return next();
+    res.render('403');
 }
 export function isAdmin(req, res, next) {
-    if (req.session.authUser.role === "admin") {
-        next();
-    } else {
-        res.render('403');
-    }
+    if (req.session.authUser?.role === ROLES.ADMIN) return next();
+    res.render('403');
 }

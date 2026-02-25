@@ -1,4 +1,5 @@
 import db from '../utils/db.js';
+import { ROLES } from '../constants/roles.js';
 
 export async function add(user) {
   // PostgreSQL
@@ -91,7 +92,7 @@ export function markUpgradePending(user_id) {
 export function updateUserRoleToSeller(user_id) {
   return db('users')
     .where('id', user_id)
-    .update({ role: 'seller', is_upgrade_pending: false });
+    .update({ role: ROLES.SELLER, is_upgrade_pending: false });
 }
 
 // ===================== OAUTH SUPPORT =====================

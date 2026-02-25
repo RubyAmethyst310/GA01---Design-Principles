@@ -9,6 +9,7 @@ import * as autoBiddingModel from "../models/autoBidding.model.js";
 import { isAuthenticated } from "../middlewares/auth.mdw.js";
 import { sendMail } from "../utils/mailer.js";
 import { sendOtp } from "../utils/otp.js";
+import { ROLES } from "../constants/roles.js";
 
 const router = express.Router();
 
@@ -232,7 +233,7 @@ router.post("/signup", async function (req, res) {
     fullname: req.body.fullname,
     address: req.body.address,
     password_hash: hashedPassword,
-    role: "bidder",
+    role: ROLES.BIDDER,
   };
 
   const newUser = await userModel.add(user);

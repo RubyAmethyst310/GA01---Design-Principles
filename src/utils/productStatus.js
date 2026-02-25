@@ -1,9 +1,5 @@
 /**
  * Product Status Utility – Single Source of Truth
- *
- * Toàn bộ logic xác định trạng thái sản phẩm tập trung tại đây.
- * Mọi route / service đều gọi hàm này, KHÔNG tự tính lại.
- * Thêm trạng thái mới: chỉ cần sửa file này.
  */
 
 export const STATUS = {
