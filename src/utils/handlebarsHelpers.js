@@ -11,23 +11,8 @@ export const helpers = {
   format_number(price) {
     return new Intl.NumberFormat("en-US").format(price);
   },
-  mask_name(fullname) {
-    if (!fullname) return null;
-    const name = fullname.trim();
-    if (name.length === 0) return null;
-    if (name.length === 1) return "*";
-    if (name.length === 2) return name[0] + "*";
-
-    let masked = "";
-    for (let i = 0; i < name.length; i++) {
-      if (i % 2 === 0) {
-        masked += name[i];
-      } else {
-        masked += "*";
-      }
-    }
-    return masked;
-  },
+  // Logic che tên được thực hiện duy nhất tại PostgreSQL function mask_name_alternating()
+  // (db/mask-name.sql) và trả về qua alias bidder_name trong các model query.
   truncate(str, len) {
     if (!str) return "";
     if (str.length <= len) return str;
