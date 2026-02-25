@@ -1,5 +1,30 @@
 import expressHandlebarsSections from "express-handlebars-sections";
 
+// Tách logic tính thời gian và format thành 2 hàm private riêng biệt
+
+// (1) Chỉ tính toán — trả về object các đơn vị thời gian, hoặc null nếu đã kết thúc
+function _getTimeDiff(date) {
+  const diff = new Date(date) - new Date();
+  if (diff <= 0) return null;
+  return {
+    total: diff,
+    days: Math.floor(diff / 86400000),
+    hours: Math.floor((diff % 86400000) / 3600000),
+    minutes: Math.floor((diff % 3600000) / 60000),
+    seconds: Math.floor((diff % 60000) / 1000),
+  };
+}
+
+// (2) Chỉ format output — nhận kết quả từ _getTimeDiff và ngày kết thúc
+function _formatTimeDiff(td, endDate) {
+  if (!td) return "Auction Ended";
+  if (td.days > 3) return `Ends: ${endDate.toLocaleString("vi-VN")}`;
+  if (td.days >= 1) return `${td.days} days left`;
+  if (td.hours >= 1) return `${td.hours} hours left`;
+  if (td.minutes >= 1) return `${td.minutes} minutes left`;
+  return `${td.seconds} seconds left`;
+}
+
 export const helpers = {
   section: expressHandlebarsSections(),
   eq(a, b) {
@@ -80,48 +105,9 @@ export const helpers = {
     return `${hours}:${minutes}:${seconds}`;
   },
   format_time_remaining(date) {
-    const now = new Date();
+    // Đã tách logic tính (_getTimeDiff) và format (_formatTimeDiff) ra ngoài
     const end = new Date(date);
-    // [FIX KISS] Đã xóa: console.log(end)
-    const diff = end - now;
-
-    if (diff <= 0) return "Auction Ended";
-
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-    // > 3 ngày: hiển thị ngày kết thúc
-    if (days > 3) {
-      if (isNaN(end.getTime())) return "";
-      const year = end.getFullYear();
-      const month = String(end.getMonth() + 1).padStart(2, "0");
-      const day = String(end.getDate()).padStart(2, "0");
-
-      const hour = String(end.getHours()).padStart(2, "0");
-      const minute = String(end.getMinutes()).padStart(2, "0");
-      const second = String(end.getSeconds()).padStart(2, "0");
-      return `${hour}:${minute}:${second} ${day}/${month}/${year}`;
-    }
-
-    // <= 3 ngày: hiển thị ... days left
-    if (days >= 1) {
-      return `${days} days left`;
-    }
-
-    // < 1 ngày: hiển thị ... hours left
-    if (hours >= 1) {
-      return `${hours} hours left`;
-    }
-
-    // < 1 giờ: hiển thị ... minutes left
-    if (minutes >= 1) {
-      return `${minutes} minutes left`;
-    }
-
-    // < 1 phút: hiển thị ... seconds left
-    return `${seconds} seconds left`;
+    return _formatTimeDiff(_getTimeDiff(date), end);
   },
   should_show_relative_time(date) {
     const now = new Date();
