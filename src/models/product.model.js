@@ -9,6 +9,19 @@ const bidCountSubquery = () =>
     WHERE bidding_history.product_id = products.id
   ) AS bid_count`);
 
+// Hàm sort dùng chung, tránh lặp if/else ở nhiều query
+// Knex .modify(fn, ...args) sẽ gọi fn(queryBuilder, sort)
+function applySortOrder(queryBuilder, sort) {
+  const sortMap = {
+    price_asc: ["products.current_price", "asc"],
+    price_desc: ["products.current_price", "desc"],
+    newest: ["products.created_at", "desc"],
+    oldest: ["products.created_at", "asc"],
+  };
+  const [col, dir] = sortMap[sort] || ["products.created_at", "desc"];
+  queryBuilder.orderBy(col, dir);
+}
+
 export function findAll() {
   return db("products")
     .leftJoin("users as bidder", "products.highest_bidder_id", "bidder.id")
@@ -168,18 +181,7 @@ export function searchPageByKeywords(
     );
 
   // Apply sorting
-  if (sort === "price_asc") {
-    query = query.orderBy("products.current_price", "asc");
-  } else if (sort === "price_desc") {
-    query = query.orderBy("products.current_price", "desc");
-  } else if (sort === "newest") {
-    query = query.orderBy("products.created_at", "desc");
-  } else if (sort === "oldest") {
-    query = query.orderBy("products.created_at", "asc");
-  } else {
-    // Default: sort by end_at ascending (ending soonest first)
-    query = query.orderBy("products.end_at", "asc");
-  }
+  query = query.modify(applySortOrder, sort);
 
   return query.limit(limit).offset(offset);
 }
@@ -296,19 +298,7 @@ export function findByCategoryId(
         db.raw("watchlists.product_id IS NOT NULL AS is_favorite"),
         // --------------------------
       )
-      .modify((queryBuilder) => {
-        if (sort === "price_asc") {
-          queryBuilder.orderBy("products.current_price", "asc");
-        } else if (sort === "price_desc") {
-          queryBuilder.orderBy("products.current_price", "desc");
-        } else if (sort === "newest") {
-          queryBuilder.orderBy("products.created_at", "desc");
-        } else if (sort === "oldest") {
-          queryBuilder.orderBy("products.created_at", "asc");
-        } else {
-          queryBuilder.orderBy("products.created_at", "desc");
-        }
-      })
+      .modify(applySortOrder, sort)
       .limit(limit)
       .offset(offset)
   );
@@ -348,19 +338,7 @@ export function findByCategoryIds(
         bidCountSubquery(),
         db.raw("watchlists.product_id IS NOT NULL AS is_favorite"),
       )
-      .modify((queryBuilder) => {
-        if (sort === "price_asc") {
-          queryBuilder.orderBy("products.current_price", "asc");
-        } else if (sort === "price_desc") {
-          queryBuilder.orderBy("products.current_price", "desc");
-        } else if (sort === "newest") {
-          queryBuilder.orderBy("products.created_at", "desc");
-        } else if (sort === "oldest") {
-          queryBuilder.orderBy("products.created_at", "asc");
-        } else {
-          queryBuilder.orderBy("products.created_at", "desc");
-        }
-      })
+      .modify(applySortOrder, sort)
       .limit(limit)
       .offset(offset)
   );
