@@ -1,5 +1,14 @@
 import db from "../utils/db.js";
 
+// Factory function dùng chung cho tất cả query cần đếm số lượt đấu giá
+// Dùng factory function (không dùng const) để tránh Knex đóng băng query object
+const bidCountSubquery = () =>
+  db.raw(`(
+    SELECT COUNT(*)
+    FROM bidding_history
+    WHERE bidding_history.product_id = products.id
+  ) AS bid_count`);
+
 export function findAll() {
   return db("products")
     .leftJoin("users as bidder", "products.highest_bidder_id", "bidder.id")
@@ -8,13 +17,7 @@ export function findAll() {
       "products.*",
       "seller.fullname as seller_name",
       "bidder.fullname as highest_bidder_name",
-      db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history 
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
     );
 }
 
@@ -47,13 +50,7 @@ export async function findByProductIdForAdmin(productId, userId) {
       "categories.name as category_name",
       // Logic che tên người đấu giá (Giữ nguyên)
       // Logic đếm số lượt bid (Giữ nguyên)
-      db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history 
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
 
       // 4. Logic kiểm tra yêu thích (MỚI THÊM)
       // Nếu cột product_id bên bảng watchlists có dữ liệu -> Đã like (True)
@@ -84,13 +81,7 @@ export function findPage(limit, offset) {
       "products.*",
 
       db.raw(`mask_name_alternating(users.fullname) AS bidder_name`),
-      db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history 
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
     )
     .limit(limit)
     .offset(offset);
@@ -172,13 +163,7 @@ export function searchPageByKeywords(
       "products.*",
       "categories.name as category_name",
       db.raw(`mask_name_alternating(users.fullname) AS bidder_name`),
-      db.raw(`
-        ( 
-          SELECT COUNT(*)
-          FROM bidding_history
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
       db.raw("watchlists.product_id IS NOT NULL AS is_favorite"),
     );
 
@@ -304,13 +289,7 @@ export function findByCategoryId(
         db.raw(`mask_name_alternating(users.fullname) AS bidder_name`),
 
         // Logic đếm số lượt đấu giá (giữ nguyên)
-        db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history 
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+        bidCountSubquery(),
 
         // --- ĐOẠN MỚI THÊM VÀO ---
         // Nếu cột product_id bên bảng watchlists có dữ liệu -> Đã like (True), ngược lại là False
@@ -366,13 +345,7 @@ export function findByCategoryIds(
       .select(
         "products.*",
         db.raw(`mask_name_alternating(users.fullname) AS bidder_name`),
-        db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history 
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+        bidCountSubquery(),
         db.raw("watchlists.product_id IS NOT NULL AS is_favorite"),
       )
       .modify((queryBuilder) => {
@@ -411,9 +384,7 @@ const BASE_QUERY = db("products")
   .select(
     "products.*",
     db.raw(`mask_name_alternating(users.fullname) AS bidder_name`),
-    db.raw(
-      `(SELECT COUNT(*) FROM bidding_history WHERE product_id = products.id) AS bid_count`,
-    ),
+    bidCountSubquery(),
   )
   .where("end_at", ">", new Date()) // Chỉ lấy sản phẩm chưa hết hạn
   .limit(5); // Top 5
@@ -441,9 +412,7 @@ export function findTopBids() {
     .select(
       "products.*",
       db.raw(`mask_name_alternating(users.fullname) AS bidder_name`),
-      db.raw(
-        `(SELECT COUNT(*) FROM bidding_history WHERE product_id = products.id) AS bid_count`,
-      ),
+      bidCountSubquery(),
     )
     .where("products.end_at", ">", new Date())
     .whereNull("products.closed_at")
@@ -469,13 +438,7 @@ export function findByProductId(productId) {
       "seller.created_at as seller_created_at",
       "categories.name as category_name",
       db.raw(`mask_name_alternating(highest_bidder.fullname) AS bidder_name`),
-      db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history 
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
     );
 }
 
@@ -528,13 +491,7 @@ export async function findByProductId2(productId, userId) {
       "users.email as highest_bidder_email",
 
       // Logic đếm số lượt bid (Giữ nguyên)
-      db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history 
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
 
       // 4. Logic kiểm tra yêu thích (MỚI THÊM)
       // Nếu cột product_id bên bảng watchlists có dữ liệu -> Đã like (True)
@@ -590,13 +547,7 @@ export function findAllProductsBySellerId(sellerId) {
     .select(
       "products.*",
       "categories.name as category_name",
-      db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history 
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
       db.raw(`
         CASE
           WHEN is_sold IS TRUE THEN 'Sold'
@@ -618,13 +569,7 @@ export function findActiveProductsBySellerId(sellerId) {
     .select(
       "products.*",
       "categories.name as category_name",
-      db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history 
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
     );
 }
 
@@ -643,13 +588,7 @@ export function findPendingProductsBySellerId(sellerId) {
       "categories.name as category_name",
       "users.fullname as highest_bidder_name",
       "users.email as highest_bidder_email",
-      db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
     );
 }
 
@@ -665,13 +604,7 @@ export function findSoldProductsBySellerId(sellerId) {
       "categories.name as category_name",
       "users.fullname as highest_bidder_name",
       "users.email as highest_bidder_email",
-      db.raw(`
-        (
-          SELECT COUNT(*) 
-          FROM bidding_history
-          WHERE bidding_history.product_id = products.id
-        ) AS bid_count
-      `),
+      bidCountSubquery(),
     );
 }
 
