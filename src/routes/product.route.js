@@ -3,6 +3,7 @@ import { isAuthenticated } from "../middlewares/auth.mdw.js";
 import { sendMail } from "../utils/mailer.js";
 import * as productService from "../services/product.service.js";
 import * as biddingService from "../services/bidding.service.js";
+import { determineProductStatus, STATUS } from "../utils/productStatus.js";
 import multer from "multer";
 import path from "path";
 const router = express.Router();
@@ -135,35 +136,11 @@ router.get("/detail", async (req, res) => {
     return res.status(404).render("404", { message: "Product not found" });
   }
   console.log("Product details:", product);
-  // Determine product status
-  const now = new Date();
-  const endDate = new Date(product.end_at);
-  let productStatus = "ACTIVE";
-
-  // Auto-close auction if time expired and not yet closed
-  if (endDate <= now && !product.closed_at && product.is_sold === null) {
-    // Update closed_at to mark auction end time
-    await productService.updateProduct(productId, { closed_at: endDate });
-    product.closed_at = endDate; // Update local object
-  }
-
-  if (product.is_sold === true) {
-    productStatus = "SOLD";
-  } else if (product.is_sold === false) {
-    productStatus = "CANCELLED";
-  } else if (
-    (endDate <= now || product.closed_at) &&
-    product.highest_bidder_id
-  ) {
-    productStatus = "PENDING";
-  } else if (endDate <= now && !product.highest_bidder_id) {
-    productStatus = "EXPIRED";
-  } else if (endDate > now && !product.closed_at) {
-    productStatus = "ACTIVE";
-  }
+  // Determine product status - single source of truth from productStatus.js
+  const productStatus = determineProductStatus(product);
 
   // Authorization check: Non-ACTIVE products can only be viewed by seller or highest bidder
-  if (productStatus !== "ACTIVE") {
+  if (productStatus !== STATUS.ACTIVE) {
     if (!userId) {
       // User not logged in, cannot view non-active products
       return res
@@ -256,7 +233,7 @@ router.get("/detail", async (req, res) => {
 
   // Check if should show payment button (for seller or highest bidder when status is PENDING)
   let showPaymentButton = false;
-  if (req.session.authUser && productStatus === "PENDING") {
+  if (req.session.authUser && productStatus === STATUS.PENDING) {
     const userId = req.session.authUser.id;
     showPaymentButton =
       product.seller_id === userId || product.highest_bidder_id === userId;
@@ -592,26 +569,11 @@ router.get("/complete-order", isAuthenticated, async (req, res) => {
     return res.status(404).render("404", { message: "Product not found" });
   }
 
-  // Determine product status
-  const now = new Date();
-  const endDate = new Date(product.end_at);
-  let productStatus = "ACTIVE";
-
-  if (product.is_sold === true) {
-    productStatus = "SOLD";
-  } else if (product.is_sold === false) {
-    productStatus = "CANCELLED";
-  } else if (
-    (endDate <= now || product.closed_at) &&
-    product.highest_bidder_id
-  ) {
-    productStatus = "PENDING";
-  } else if (endDate <= now && !product.highest_bidder_id) {
-    productStatus = "EXPIRED";
-  }
+  // Determine product status - single source of truth from productStatus.js
+  const productStatus = determineProductStatus(product);
 
   // Only PENDING products can access this page
-  if (productStatus !== "PENDING") {
+  if (productStatus !== STATUS.PENDING) {
     return res.redirect(`/products/detail?id=${productId}`);
   }
 
